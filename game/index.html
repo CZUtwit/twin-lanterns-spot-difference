@@ -22,13 +22,14 @@
     </div>
     <div id="stats">
       <div class="stat"><label>SCORE</label><strong id="score">0</strong></div>
-      <div class="stat"><label>COMBO</label><strong id="combo">×1</strong></div>
+      <div class="stat"><label>COMBO</label><strong id="combo">×1</strong><div id="comboTrack"><div id="comboBar"></div></div></div>
       <div class="stat"><label>TIME</label><strong id="clock">2:00</strong></div>
     </div>
     <div id="actions">
       <button id="hintBtn" type="button">Hint <span id="hintCount">3</span></button>
       <button id="pauseBtn" type="button">Pause</button>
       <button id="menuBtn" type="button">Levels</button>
+      <button id="muteBtn" type="button" title="Sound on/off (M)">♪</button>
     </div>
   </header>
 
@@ -49,7 +50,7 @@
   <footer id="foot">
     <div id="dots" aria-label="Found progress"></div>
     <p id="message">Click a spot that differs between the two pictures. Wrong clicks cost 5 seconds.</p>
-    <p id="keys">Mouse or WASD + Enter · Tab switches picture · H hint · P pause · M mute</p>
+    <p id="keys">Hold Shift or right mouse for the magnifier · WASD + Enter · Tab switches picture · H hint · P pause</p>
   </footer>
 
   <section id="menuOverlay" class="overlay hidden">

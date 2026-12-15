@@ -59,6 +59,8 @@ body {
 .stat { text-align: center; }
 .stat label { display: block; font-size: 11px; letter-spacing: 2px; color: var(--ink-dim); }
 .stat strong { font-size: 24px; color: #fff3da; }
+#comboTrack { width: 64px; height: 6px; margin: 3px auto 0; border-radius: 999px; background: #0d0a20; border: 1px solid var(--line); overflow: hidden; }
+#comboBar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--gold), var(--ember)); transition: width .15s linear; }
 #combo.hot { color: var(--ember); text-shadow: 0 0 12px rgba(255, 107, 74, .8); }
 #clock.low { color: #ff5d5d; animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: .45; } }

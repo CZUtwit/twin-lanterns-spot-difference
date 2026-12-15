@@ -9,7 +9,7 @@ const els = {
   levelName: $('levelName'), counter: $('counter'), counterNum: $('counterNum'),
   score: $('score'), combo: $('combo'), clock: $('clock'),
   timerBar: $('timerBar'), dots: $('dots'), message: $('message'),
-  hintBtn: $('hintBtn'), hintCount: $('hintCount'),
+  hintBtn: $('hintBtn'), hintCount: $('hintCount'), comboBar: $('comboBar'),
   menu: $('menuOverlay'), win: $('winOverlay'), pause: $('pauseOverlay'), lose: $('loseOverlay'),
   levelGrid: $('levelGrid'), winTitle: $('winTitle'), winStars: $('winStars'),
   winStats: $('winStats'), loseText: $('loseText'),
@@ -53,6 +53,9 @@ const ui = {
     els.hintBtn.disabled = game.hintsLeft <= 0 || game.state !== 'playing';
   },
   onClock(game) {
+    const since = performance.now() - (game.lastFindAt || 0);
+    const comboShare = game.combo > 1 && !game.frozen ? Math.max(0, 1 - since / 7000) : (game.frozen && game.combo > 1 ? 0.62 : 0);
+    els.comboBar.style.width = `${comboShare * 100}%`;
     els.clock.textContent = fmtClock(game.timeLeft ?? game.scene.time);
     els.clock.classList.toggle('low', game.state === 'playing' && game.timeLeft <= 15);
     const share = game.timeTotal ? Math.max(0, game.timeLeft / game.timeTotal) : 1;
@@ -123,15 +126,35 @@ function showMenu() {
 }
 
 /* ---------- input ---------- */
+function panelPoint(canvas, ev) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: (ev.clientX - rect.left) * (canvas.width / rect.width),
+    y: (ev.clientY - rect.top) * (canvas.height / rect.height),
+  };
+}
 game.canvases.forEach((canvas, panel) => {
+  canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
   canvas.addEventListener('pointerdown', (ev) => {
     sound.unlock();
-    const rect = canvas.getBoundingClientRect();
-    const x = (ev.clientX - rect.left) * (canvas.width / rect.width);
-    const y = (ev.clientY - rect.top) * (canvas.height / rect.height);
+    const { x, y } = panelPoint(canvas, ev);
+    if (ev.button === 2 || ev.shiftKey) {
+      game.lens = { panel, x, y, on: true };
+      return;
+    }
     game.crosshair = { panel, x, y, shown: false };
     game.guess(panel, x, y);
   });
+  canvas.addEventListener('pointermove', (ev) => {
+    const { x, y } = panelPoint(canvas, ev);
+    if (game.lens.on && game.lens.panel === panel) { game.lens.x = x; game.lens.y = y; }
+    else if (ev.shiftKey) game.lens = { panel, x, y, on: true };
+  });
+  canvas.addEventListener('pointerup', () => { game.lens.on = false; });
+  canvas.addEventListener('pointerleave', () => { game.lens.on = false; });
+});
+document.addEventListener('keyup', (ev) => {
+  if (ev.key === 'Shift') game.lens.on = false;
 });
 
 document.addEventListener('keydown', (ev) => {
@@ -160,6 +183,10 @@ document.addEventListener('keydown', (ev) => {
 });
 
 $('hintBtn').addEventListener('click', () => { sound.unlock(); game.hint(); });
+$('muteBtn').addEventListener('click', (ev) => {
+  sound.unlock();
+  ev.currentTarget.textContent = sound.toggleMute() ? '♪̸' : '♪';
+});
 $('pauseBtn').addEventListener('click', () => game.pause(game.state === 'playing'));
 $('menuBtn').addEventListener('click', showMenu);
 $('resumeBtn').addEventListener('click', () => game.pause(false));
@@ -188,6 +215,9 @@ function pose(level, foundIdx, patch) {
 
 if (shot === 'cover') {
   pose(0, [0, 1, 4], { score: 640, combo: 3, timeLeft: 84 });
+  game.lens = { panel: 1, x: 408, y: 330, on: true };
+  game.effects.push({ kind: 'hint', x: 262, y: 268, r: 46, born: performance.now() - 500, life: 1500 });
+  game.render();
   ui.message('Found it — the stall awning changed colour. +300 (combo ×3) · 4 to go.');
 } else if (shot === 'harbor') {
   pose(1, [0, 1, 3, 5, 7], { score: 1250, combo: 4, timeLeft: 97 });

@@ -4,6 +4,8 @@
 // and painted by the scene's own draw function, so what you see is what you hunt.
 
 export const PANEL_W = 560;
+let animNow = 0;
+export function setAnimTime(now) { animNow = now; }
 export const PANEL_H = 420;
 
 // Deterministic little RNG so both panels share identical stars and snow.
@@ -63,7 +65,8 @@ function hill(g, baseY, amp, color, seed) {
 function lantern(g, x, y, r, body, glow = true) {
   if (glow) {
     const halo = g.createRadialGradient(x, y, r * 0.2, x, y, r * 2.6);
-    halo.addColorStop(0, 'rgba(255,190,90,.5)');
+    const flicker = 0.42 + Math.sin(animNow / 340 + x * 0.7 + y) * 0.1;
+    halo.addColorStop(0, `rgba(255,190,90,${flicker})`);
     halo.addColorStop(1, 'rgba(255,190,90,0)');
     g.fillStyle = halo;
     g.beginPath(); g.arc(x, y, r * 2.6, 0, Math.PI * 2); g.fill();

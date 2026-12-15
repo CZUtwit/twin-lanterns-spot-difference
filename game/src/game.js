@@ -1,7 +1,7 @@
 // game.js — the hunt itself: timer, combo scoring, hints, markers and effects.
 // Rendering is plain canvas 2D; scenes.js paints the pictures, this file
 // paints everything the player earns on top of them.
-import { SCENES, PANEL_W, PANEL_H } from './scenes.js';
+import { SCENES, PANEL_W, PANEL_H, setAnimTime } from './scenes.js';
 import { sound } from './audio.js';
 
 const COMBO_WINDOW = 7000; // ms to keep a chain alive
@@ -18,6 +18,9 @@ export class Game {
     this.found = new Set();
     this.effects = [];
     this.crosshair = { panel: 1, x: PANEL_W / 2, y: PANEL_H / 2, shown: false };
+    this.lens = { panel: 1, x: 0, y: 0, on: false };
+    this.offscreen = document.createElement('canvas');
+    this.offscreen.width = PANEL_W; this.offscreen.height = PANEL_H;
     this.frozen = false; // screenshot mode: no clock, no drift
     this.lastFrame = 0;
     this.raf = null;
@@ -177,6 +180,7 @@ export class Game {
 
   /* ---------------- rendering ---------------- */
   render(now = performance.now()) {
+    setAnimTime(this.frozen ? 1200 : now);
     this.ctxs.forEach((g, panel) => {
       this.scene.draw(g, panel);
       for (const i of this.found) this.drawMarker(g, this.scene.diffs[i]);
@@ -184,6 +188,7 @@ export class Game {
       if (this.crosshair.shown && this.crosshair.panel === panel && this.state === 'playing') {
         this.drawCrosshair(g);
       }
+      if (this.lens.on && this.lens.panel === panel) this.drawLens(g, panel);
     });
   }
 
@@ -244,6 +249,38 @@ export class Game {
     }
     g.fillStyle = '#ffe9a8';
     g.beginPath(); g.arc(x, y, 2.6, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+
+  // Magnifier: a brass-rimmed lens that zooms the picture under the cursor.
+  drawLens(g, panel) {
+    const { x, y } = this.lens;
+    const R = 74, zoom = 2.1;
+    const og = this.offscreen.getContext('2d');
+    this.scene.draw(og, panel);
+    for (const i of this.found) this.drawMarker(og, this.scene.diffs[i]);
+    g.save();
+    g.shadowColor = 'rgba(0,0,0,.65)'; g.shadowBlur = 18;
+    g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.fillStyle = '#000'; g.fill();
+    g.shadowBlur = 0;
+    g.clip();
+    const sw = (R * 2) / zoom;
+    g.drawImage(this.offscreen, x - sw / 2, y - sw / 2, sw, sw, x - R, y - R, R * 2, R * 2);
+    const sheen = g.createLinearGradient(x - R, y - R, x + R, y + R);
+    sheen.addColorStop(0, 'rgba(255,255,255,.20)');
+    sheen.addColorStop(0.45, 'rgba(255,255,255,0)');
+    g.fillStyle = sheen; g.fillRect(x - R, y - R, R * 2, R * 2);
+    g.restore();
+    g.save();
+    g.strokeStyle = '#c9932b'; g.lineWidth = 6;
+    g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = '#ffe9a8'; g.lineWidth = 2;
+    g.beginPath(); g.arc(x, y, R - 4, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = '#8a5a33'; g.lineWidth = 11; g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(x + R * 0.72, y + R * 0.72);
+    g.lineTo(x + R * 0.72 + 34, y + R * 0.72 + 34);
+    g.stroke();
     g.restore();
   }
 
