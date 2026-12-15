@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twin Lanterns — Spot the Difference</title>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="hud">
+    <div id="brand">
+      <div id="brandMark" aria-hidden="true"><span class="lamp lampA"></span><span class="lamp lampB"></span></div>
+      <div>
+        <h1>TWIN LANTERNS</h1>
+        <p id="levelName">Spot the difference</p>
+      </div>
+    </div>
+    <div id="counter" title="Differences still hiding">
+      <span id="counterNum">7</span>
+      <span id="counterWord">LEFT TO FIND</span>
+    </div>
+    <div id="stats">
+      <div class="stat"><label>SCORE</label><strong id="score">0</strong></div>
+      <div class="stat"><label>COMBO</label><strong id="combo">×1</strong></div>
+      <div class="stat"><label>TIME</label><strong id="clock">2:00</strong></div>
+    </div>
+    <div id="actions">
+      <button id="hintBtn" type="button">Hint <span id="hintCount">3</span></button>
+      <button id="pauseBtn" type="button">Pause</button>
+      <button id="menuBtn" type="button">Levels</button>
+    </div>
+  </header>
+
+  <div id="timerTrack"><div id="timerBar"></div></div>
+
+  <main id="stage">
+    <figure class="panelWrap">
+      <canvas id="panelLeft" width="560" height="420"></canvas>
+      <figcaption>ORIGINAL</figcaption>
+    </figure>
+    <div id="divider" aria-hidden="true"><span>VS</span></div>
+    <figure class="panelWrap">
+      <canvas id="panelRight" width="560" height="420"></canvas>
+      <figcaption>THE TWIN</figcaption>
+    </figure>
+  </main>
+
+  <footer id="foot">
+    <div id="dots" aria-label="Found progress"></div>
+    <p id="message">Click a spot that differs between the two pictures. Wrong clicks cost 5 seconds.</p>
+    <p id="keys">Mouse or WASD + Enter · Tab switches picture · H hint · P pause · M mute</p>
+  </footer>
+
+  <section id="menuOverlay" class="overlay hidden">
+    <div class="card menuCard">
+      <h2><span class="lamp lampA"></span> TWIN LANTERNS <span class="lamp lampB"></span></h2>
+      <p class="tagline">Two pictures, lit by the same festival. One of them is lying.<br>
+      Find every difference before the lanterns burn down.</p>
+      <div id="levelGrid"></div>
+      <p class="howto">Click either picture where they differ · a wrong click costs 5 seconds ·
+      chain finds for combo points · hints ring one hiding spot · finish fast for three stars.</p>
+    </div>
+  </section>
+
+  <section id="winOverlay" class="overlay hidden">
+    <div class="card">
+      <h2 id="winTitle">Level complete</h2>
+      <div id="winStars">★★★</div>
+      <dl id="winStats"></dl>
+      <div class="cardBtns">
+        <button id="replayBtn" type="button">Replay</button>
+        <button id="nextBtn" type="button" class="primary">Next scene</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="pauseOverlay" class="overlay hidden">
+    <div class="card">
+      <h2>Paused</h2>
+      <p class="tagline">The lanterns wait for you.</p>
+      <div class="cardBtns">
+        <button id="resumeBtn" type="button" class="primary">Keep hunting</button>
+        <button id="quitBtn" type="button">All levels</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="loseOverlay" class="overlay hidden">
+    <div class="card">
+      <h2>The lanterns burned out</h2>
+      <p class="tagline" id="loseText">Time ran out with differences still hiding.</p>
+      <div class="cardBtns">
+        <button id="retryBtn" type="button" class="primary">Try again</button>
+        <button id="loseMenuBtn" type="button">All levels</button>
+      </div>
+    </div>
+  </section>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
