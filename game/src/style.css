@@ -150,6 +150,9 @@ button.primary {
 .cardBtns { display: flex; gap: 12px; justify-content: center; margin-top: 22px; }
 .cardBtns button { padding: 12px 26px; font-size: 16px; }
 
+#modeRow { display: flex; gap: 10px; justify-content: center; margin-bottom: 10px; flex-wrap: wrap; }
+#modeRow button { padding: 9px 18px; font-size: 14px; }
+#totalStars { font-size: 14px; color: var(--gold); letter-spacing: 1px; margin-bottom: 14px; }
 #levelGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
 .levelCard {
   text-align: left; padding: 16px 18px; border-radius: 16px; height: auto;

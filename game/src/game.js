@@ -19,6 +19,8 @@ export class Game {
     this.effects = [];
     this.crosshair = { panel: 1, x: PANEL_W / 2, y: PANEL_H / 2, shown: false };
     this.lens = { panel: 1, x: 0, y: 0, on: false };
+    this.mode = { name: 'Festival', time: 1, score: 1 };
+    this.confetti = [];
     this.offscreen = document.createElement('canvas');
     this.offscreen.width = PANEL_W; this.offscreen.height = PANEL_H;
     this.frozen = false; // screenshot mode: no clock, no drift
@@ -40,8 +42,8 @@ export class Game {
     this.mistakes = 0;
     this.hintsLeft = 3;
     this.hintsUsed = 0;
-    this.timeLeft = this.scene.time;
-    this.timeTotal = this.scene.time;
+    this.timeLeft = Math.round(this.scene.time * this.mode.time);
+    this.timeTotal = this.timeLeft;
     this.state = 'playing';
     this.ui.onLevelStart(this);
     this.ui.message(`Find ${this.scene.diffs.length} differences in the ${this.scene.name}.`);
@@ -66,7 +68,7 @@ export class Game {
           this.ui.onHud(this);
         }
       }
-      this.effects = this.effects.filter((e) => now - e.born < e.life);
+      if (!this.frozen) this.effects = this.effects.filter((e) => now - e.born < e.life);
       this.render(now);
       this.ui.onClock(this);
       this.raf = requestAnimationFrame(step);
@@ -99,7 +101,7 @@ export class Game {
     this.bestCombo = Math.max(this.bestCombo, this.combo);
     this.lastFindAt = now;
     this.found.add(index);
-    const gained = 100 * this.combo;
+    const gained = Math.round(100 * this.combo * this.mode.score);
     this.score += gained;
     const d = this.scene.diffs[index];
     this.effects.push({ kind: 'ring', x: d.x, y: d.y, r: d.r, born: now, life: 750 });
@@ -110,6 +112,7 @@ export class Game {
         born: now, life: 620,
       });
     }
+    this.effects.push({ kind: 'popup', x: d.x, y: d.y - d.r - 8, text: `+${gained}`, born: now, life: 1100 });
     sound.found(this.combo);
     this.ui.message(
       this.remaining === 0
@@ -159,6 +162,12 @@ export class Game {
 
   win() {
     this.state = 'won';
+    this.confetti = Array.from({ length: 90 }, (_, i) => ({
+      x: Math.random() * PANEL_W, y: -30 - Math.random() * 260,
+      vy: 46 + Math.random() * 70, sway: Math.random() * Math.PI * 2,
+      r: 5 + Math.random() * 8, hue: ['#ffb340', '#ff6b4a', '#ff8fab', '#2ec4b6', '#ffd166'][i % 5],
+      born: performance.now(),
+    }));
     const timeBonus = Math.round(this.timeLeft) * 10;
     this.score += timeBonus;
     this.winStats = {
@@ -185,6 +194,8 @@ export class Game {
       this.scene.draw(g, panel);
       for (const i of this.found) this.drawMarker(g, this.scene.diffs[i]);
       for (const e of this.effects) this.drawEffect(g, e, panel, now);
+      this.drawFireflies(g, panel, now);
+      if (this.state === 'won') this.drawConfetti(g, now);
       if (this.crosshair.shown && this.crosshair.panel === panel && this.state === 'playing') {
         this.drawCrosshair(g);
       }
@@ -203,7 +214,7 @@ export class Game {
   }
 
   drawEffect(g, e, panel, now) {
-    const t = (now - e.born) / e.life;
+    const t = this.frozen ? 0.32 : (now - e.born) / e.life;
     if (t < 0 || t > 1) return;
     g.save();
     if (e.kind === 'ring') {
@@ -225,6 +236,15 @@ export class Game {
       g.moveTo(e.x - s, e.y - s); g.lineTo(e.x + s, e.y + s);
       g.moveTo(e.x + s, e.y - s); g.lineTo(e.x - s, e.y + s);
       g.stroke();
+    } else if (e.kind === 'popup') {
+      g.globalAlpha = 1 - t * t;
+      g.font = '800 25px "Trebuchet MS", sans-serif';
+      g.textAlign = 'center';
+      g.lineWidth = 5; g.strokeStyle = 'rgba(30,18,60,.85)';
+      const y = e.y - t * 44;
+      g.strokeText(e.text, e.x, y);
+      g.fillStyle = '#ffd166';
+      g.fillText(e.text, e.x, y);
     } else if (e.kind === 'hint') {
       const pulse = 1 + Math.sin(t * Math.PI * 6) * 0.13;
       g.globalAlpha = Math.sin(Math.min(1, t) * Math.PI);
@@ -281,6 +301,38 @@ export class Game {
     g.moveTo(x + R * 0.72, y + R * 0.72);
     g.lineTo(x + R * 0.72 + 34, y + R * 0.72 + 34);
     g.stroke();
+    g.restore();
+  }
+
+  // Drifting fireflies over every scene: pure atmosphere, never a difference.
+  drawFireflies(g, panel, now) {
+    const t = (this.frozen ? 1200 : now) / 1000;
+    g.save();
+    for (let i = 0; i < 16; i++) {
+      const seed = i * 137.5 + panel * 61.3;
+      const x = ((seed * 73) % PANEL_W) + Math.sin(t * 0.7 + seed) * 22;
+      const y = 60 + ((seed * 41) % 300) + Math.cos(t * 0.55 + seed * 1.7) * 16;
+      const glow = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 2.1 + seed * 3.1));
+      g.globalAlpha = glow;
+      g.fillStyle = '#ffe9a8';
+      g.shadowColor = 'rgba(255,220,140,.95)'; g.shadowBlur = 9;
+      g.beginPath(); g.arc(x, y, 2.1, 0, Math.PI * 2); g.fill();
+    }
+    g.restore();
+  }
+
+  drawConfetti(g, now) {
+    const t = (now - (this.confetti[0]?.born || now)) / 1000;
+    g.save();
+    for (const c of this.confetti) {
+      const y = c.y + c.vy * t;
+      if (y > PANEL_H + 24) continue;
+      const x = c.x + Math.sin(t * 2 + c.sway) * 17;
+      g.globalAlpha = 0.92;
+      g.fillStyle = c.hue;
+      g.shadowColor = c.hue; g.shadowBlur = 12;
+      g.beginPath(); g.ellipse(x, y, c.r * 0.8, c.r, 0, 0, Math.PI * 2); g.fill();
+    }
     g.restore();
   }
 

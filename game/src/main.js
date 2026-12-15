@@ -99,7 +99,24 @@ const ui = {
 const game = new Game($('panelLeft'), $('panelRight'), ui);
 
 /* ---------- level menu ---------- */
+const MODES = {
+  relaxed: { name: 'Relaxed', time: 1.6, score: 0.7 },
+  festival: { name: 'Festival', time: 1, score: 1 },
+  midnight: { name: 'Midnight', time: 0.65, score: 2 },
+};
+document.querySelectorAll('#modeRow button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    sound.unlock(); sound.click();
+    game.mode = MODES[btn.dataset.mode];
+    document.querySelectorAll('#modeRow button').forEach((b) =>
+      b.classList.toggle('primary', b === btn));
+  });
+});
+
 function buildMenu() {
+  const total = SCENES.reduce((sum, _s, i) => sum + store.stars(i), 0);
+  els.levelGrid.parentElement.querySelector('#totalStars').textContent =
+    total > 0 ? `Festival stars collected: ${total} of ${SCENES.length * 3}` : '';
   els.levelGrid.innerHTML = '';
   SCENES.forEach((scene, i) => {
     const stars = store.stars(i);
@@ -217,6 +234,7 @@ if (shot === 'cover') {
   pose(0, [0, 1, 4], { score: 640, combo: 3, timeLeft: 84 });
   game.lens = { panel: 1, x: 408, y: 330, on: true };
   game.effects.push({ kind: 'hint', x: 262, y: 268, r: 46, born: performance.now() - 500, life: 1500 });
+  game.effects.push({ kind: 'popup', x: 92, y: 238, text: '+300', born: performance.now() - 260, life: 1100 });
   game.render();
   ui.message('Found it — the stall awning changed colour. +300 (combo ×3) · 4 to go.');
 } else if (shot === 'harbor') {
